@@ -208,29 +208,22 @@ def _fastembed_probe(label: str, model_id: str) -> Probe:
 class Model2VecCutPath:
     """Tokenizes through the very path ``StaticModel.encode`` cuts its input on.
 
-    ``StaticModel.tokenize`` alone applies neither cut: since model2vec 0.10 the CHARACTER pre-cut
-    and the tokenizer truncation both live in ``_encode_dispatch``, which ``encode`` runs with its
-    own embedding step as the batch function. Handing it ``tokenize`` as the batch function instead
-    returns the token ids ``encode`` would have embedded, with every cut applied by the library's
-    own code rather than restated here. It is a private method, so a model2vec release that renames
-    it fails this audit loudly (AttributeError) instead of letting it measure the wrong path; the
-    real-model test in tests/test_bench_embedder_truncation.py pins it.
+    Since model2vec 0.12 ``encode`` runs in the Rust backend (model2vec-rs), and its tokenizer applies
+    both the CHARACTER pre-cut and the token truncation. ``_tokenize_flat`` is that tokenizer, and the
+    public ``tokenize`` is documented as "the token ids that ``encode`` uses" but always cuts at the
+    model's own ``max_length``, while this audit also needs the uncut count (``max_length=None``).
+    So the cuts are applied by the library's own code rather than restated here. It is a private
+    method, so a model2vec release that renames it fails this audit loudly (AttributeError) instead
+    of letting it measure the wrong path; the real-model test in
+    tests/test_bench_embedder_truncation.py pins it, the character pre-cut included.
     """
 
     def __init__(self, model: Any) -> None:
         self._model = model
 
     def tokenize(self, texts: Sequence[str], /, max_length: int | None) -> list[list[int]]:
-        batches, _ = self._model._encode_dispatch(
-            list(texts),
-            max_length=max_length,
-            batch_size=_BATCH,
-            show_progress_bar=False,
-            use_multiprocessing=False,
-            multiprocessing_threshold=len(texts) + 1,
-            batch_fn=self._model.tokenize,
-        )
-        return [ids for batch in batches for ids in batch]
+        ids, offsets = self._model._tokenize_flat(list(texts), max_length)
+        return [ids[start:end].tolist() for start, end in zip(offsets[:-1].tolist(), offsets[1:].tolist(), strict=True)]
 
 
 def model2vec_probe_for(label: str, model: Any) -> Probe:

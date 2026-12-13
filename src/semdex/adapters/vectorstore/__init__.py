@@ -1,7 +1,7 @@
 """Vector store adapters.
 
 Contents:
-    * :mod:`.jsonstore` - JsonVectorStore (persistent orjson-file embedded store)
+    * :mod:`.jsonstore` - JsonVectorStore (persistent JSON-file embedded store)
     * :mod:`.sqlitevec` - SqliteVecStore (embedded sqlite-vec KNN store; needs semdex[sqlite])
 """
 

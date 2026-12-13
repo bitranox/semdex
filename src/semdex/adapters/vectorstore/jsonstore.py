@@ -1,4 +1,4 @@
-"""Persistent embedded vector store backed by a single orjson file.
+"""Persistent embedded vector store backed by a single JSON file.
 
 The phase-1 default store: it reuses the exact cosine search, dimension-mismatch
 guard, delete, and blue-green swap logic of the in-memory store, adding load on
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import orjson
+import pydantic_core
 from pydantic import BaseModel, Field, ValidationError
 
 from ...domain.errors import VectorStoreError
@@ -55,7 +55,7 @@ class _PersistedStore(BaseModel):
 
 
 class JsonVectorStore(InMemoryVectorStore):
-    """In-memory vector store logic plus durable orjson-file persistence."""
+    """In-memory vector store logic plus durable JSON-file persistence."""
 
     def __init__(self, store_dir: Path) -> None:
         super().__init__()
@@ -84,8 +84,11 @@ class JsonVectorStore(InMemoryVectorStore):
         if not self._path.exists():
             return
         try:
-            model = _PersistedStore.model_validate(orjson.loads(self._path.read_bytes()))
-        except (orjson.JSONDecodeError, ValidationError) as exc:
+            # cache_strings="keys": chunk texts are unique, so caching them only grows the
+            # process-wide string cache; allow_inf_nan=False keeps refusing NaN literals.
+            raw = pydantic_core.from_json(self._path.read_bytes(), allow_inf_nan=False, cache_strings="keys")
+            model = _PersistedStore.model_validate(raw)
+        except (ValueError, ValidationError) as exc:
             raise VectorStoreError(f"corrupt vector store at {self._path}: {exc}") from exc
         self._collections = {
             name: Collection(name=name, model_id=coll.model_id, dim=coll.dim)
@@ -102,7 +105,7 @@ class JsonVectorStore(InMemoryVectorStore):
         )
         self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._path.with_suffix(self._path.suffix + ".tmp")
-        tmp.write_bytes(orjson.dumps(model.model_dump()))
+        tmp.write_bytes(pydantic_core.to_json(model.model_dump(), inf_nan_mode="null"))
         tmp.replace(self._path)  # atomic swap-in; a crash mid-write cannot corrupt the store
 
 

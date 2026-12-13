@@ -24,7 +24,7 @@ class WatchMode(StrEnum):
 class StoreBackend(StrEnum):
     """Vector store backend selection.
 
-    ``JSON`` is the zero-dependency embedded default (an orjson file, best for
+    ``JSON`` is the zero-dependency embedded default (a JSON file, best for
     small corpora). ``LANCEDB`` and ``SQLITE_VEC`` are embedded upgrades;
     ``PGVECTOR`` and ``MARIADB`` are opt-in server backends for large or shared
     corpora.

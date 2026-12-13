@@ -1,7 +1,7 @@
 """Embedded columnar ANN vector store backed by LanceDB.
 
 One LanceDB table per collection (each pinned to its own dimension). Collection
-metadata (model_id, dim, and a stable table id) lives in a typed orjson sidecar
+metadata (model_id, dim, and a stable table id) lives in a typed JSON sidecar
 so a blue-green ``swap`` is a metadata move with no table rename. Needs the
 optional ``semdex[lance]`` extra (pulls pyarrow).
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
-import orjson
+import pydantic_core
 from pydantic import BaseModel, Field
 
 from ...domain.ann_tuning import AnnParams
@@ -97,7 +97,8 @@ class LanceVectorStore:
         self._index_threshold = index_threshold
         self._ann = ann_params or AnnParams()
         if self._meta_path.exists():
-            self._meta = _LanceMeta.model_validate(orjson.loads(self._meta_path.read_bytes()))
+            raw = pydantic_core.from_json(self._meta_path.read_bytes(), allow_inf_nan=False)
+            self._meta = _LanceMeta.model_validate(raw)
         else:
             self._meta = _LanceMeta()
 
@@ -257,7 +258,7 @@ class LanceVectorStore:
         return meta
 
     def _save_meta(self) -> None:
-        self._meta_path.write_bytes(orjson.dumps(self._meta.model_dump()))
+        self._meta_path.write_bytes(pydantic_core.to_json(self._meta.model_dump()))
 
 
 if TYPE_CHECKING:

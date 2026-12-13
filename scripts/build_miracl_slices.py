@@ -32,7 +32,7 @@ import random
 from pathlib import Path
 from typing import Any
 
-import orjson
+import pydantic_core
 
 _DEFAULT_DOCS = "/corpora/ir_datasets/miracl/v1.0/{lang}/docs"
 _DEFAULT_OUT = "/corpora/miracl-slices"
@@ -77,7 +77,7 @@ def _iter_shard_rows(shard_dir: Path) -> Any:
     for shard in sorted(shard_dir.glob("*.jsonl.gz")):
         with gzip.open(shard, "rb") as handle:
             for raw in handle:
-                yield orjson.loads(raw)
+                yield pydantic_core.from_json(raw)
 
 
 def _build_lang(lang: str, size: int, seed: int) -> None:
@@ -132,11 +132,11 @@ def _build_lang(lang: str, size: int, seed: int) -> None:
 
     out.mkdir(parents=True, exist_ok=True)
     corpus = b"".join(
-        orjson.dumps({"_id": d, "title": slice_docs[d][0], "text": slice_docs[d][1]}) + b"\n" for d in doc_ids
+        pydantic_core.to_json({"_id": d, "title": slice_docs[d][0], "text": slice_docs[d][1]}) + b"\n" for d in doc_ids
     )
     _write_atomic(out / "corpus.jsonl", corpus)
-    _write_atomic(out / "queries.json", orjson.dumps(queries, option=orjson.OPT_INDENT_2))
-    _write_atomic(out / "qrels.json", orjson.dumps(qrels, option=orjson.OPT_INDENT_2))
+    _write_atomic(out / "queries.json", pydantic_core.to_json(queries, indent=2))
+    _write_atomic(out / "qrels.json", pydantic_core.to_json(qrels, indent=2))
     _write_atomic(out / "doc_ids.txt", ("\n".join(doc_ids) + "\n").encode())
     meta = {
         "corpus": f"miracl_{lang}_100k_slice",
@@ -149,7 +149,7 @@ def _build_lang(lang: str, size: int, seed: int) -> None:
         "n_queries": len(queries),
         "missing_judged_docs": len(judged) - len(judged_docs),
     }
-    _write_atomic(out / "meta.json", orjson.dumps(meta, option=orjson.OPT_INDENT_2))
+    _write_atomic(out / "meta.json", pydantic_core.to_json(meta, indent=2))
     print(
         f"[slice] miracl_{lang}_100k_slice: {len(doc_ids)} docs "
         f"(judged {len(judged_docs)} + distractors {len(doc_ids) - len(judged_docs)}), "

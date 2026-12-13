@@ -33,7 +33,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-import orjson
+import pydantic_core
 
 MARK = "## "
 # The rule's parameters. A heading is short, has few words, and is followed by a paragraph.
@@ -119,13 +119,13 @@ def build(source: Path, out: Path, *, sample_size: int, seed: int) -> dict[str, 
     """Write the marked twin of ``source`` into ``out`` (idempotent); return the meta written."""
     if (out / "meta.json").exists():
         print(f"[mdslice] {out.name}: already built - skip (delete the dir to rebuild)", flush=True)
-        return orjson.loads((out / "meta.json").read_bytes())
+        return pydantic_core.from_json((out / "meta.json").read_bytes())
     source_bytes = (source / "corpus.jsonl").read_bytes()
     marked_rows: list[bytes] = []
     review: list[str] = []
     marked_lines = marked_docs = total = 0
     for raw in source_bytes.splitlines():
-        row = orjson.loads(raw)
+        row = pydantic_core.from_json(raw)
         text, count = mark_headings(row.get("text") or "")
         if strip_marks(text) != (row.get("text") or ""):
             raise ValueError(f"{row['_id']}: stripping the marks does not give the source back")
@@ -133,7 +133,9 @@ def build(source: Path, out: Path, *, sample_size: int, seed: int) -> dict[str, 
         marked_lines += count
         marked_docs += count > 0
         review.extend(_sample_rows(text, row["_id"]))
-        marked_rows.append(orjson.dumps({"_id": row["_id"], "title": row.get("title", ""), "text": text}) + b"\n")
+        marked_rows.append(
+            pydantic_core.to_json({"_id": row["_id"], "title": row.get("title", ""), "text": text}) + b"\n"
+        )
     out.mkdir(parents=True, exist_ok=True)
     _write_atomic(out / "corpus.jsonl", b"".join(marked_rows))
     for name in ("queries.json", "qrels.json", "doc_ids.txt"):
@@ -151,7 +153,7 @@ def build(source: Path, out: Path, *, sample_size: int, seed: int) -> dict[str, 
         "sample_size": len(sample),
         "sample_seed": seed,
     }
-    _write_atomic(out / "meta.json", orjson.dumps(meta, option=orjson.OPT_INDENT_2))
+    _write_atomic(out / "meta.json", pydantic_core.to_json(meta, indent=2))
     print(f"[mdslice] {out.name}: {total} docs, {marked_lines} headings in {marked_docs} docs -> {out}", flush=True)
     return meta
 

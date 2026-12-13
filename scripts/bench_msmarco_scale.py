@@ -34,7 +34,7 @@ Persistent-store knobs (unset -> spin throwaway Docker + throwaway dirs, the def
 """
 
 # pyright: basic
-# One-off benchmark harness on untyped optional deps (orjson, psycopg, pymysql, ir_datasets);
+# One-off benchmark harness on untyped optional deps (psycopg, pymysql, ir_datasets);
 # strict mode would only add reportUnknown* noise for no safety gain (matches the other bench
 # scripts and how the tests/fixtures generator is kept out of strict checking).
 
@@ -49,7 +49,7 @@ import subprocess
 import time
 from pathlib import Path
 
-import orjson
+import pydantic_core
 
 from semdex.application.use_cases import search
 from semdex.composition import build_chunker, build_embedding, build_vector_store
@@ -108,7 +108,7 @@ def _load_queries(path: Path, want: set[str]):
     out: dict[str, str] = {}
     with path.open("rb") as fh:
         for raw in fh:
-            obj = orjson.loads(raw)
+            obj = pydantic_core.from_json(raw)
             if obj["_id"] in want:
                 out[obj["_id"]] = obj.get("text", "")
     return out
@@ -122,7 +122,7 @@ def _stream_docs(path: Path, judged: set[str], max_docs: int):
     pending_judged = set(judged)
     with path.open("rb") as fh:
         for raw in fh:
-            obj = orjson.loads(raw)
+            obj = pydantic_core.from_json(raw)
             did = obj["_id"]
             if did in pending_judged:
                 pending_judged.discard(did)

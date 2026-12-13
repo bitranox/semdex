@@ -1,4 +1,4 @@
-"""Persistent orjson-file vector store (phase-1 embedded backend)."""
+"""Persistent JSON-file vector store (phase-1 embedded backend)."""
 
 from __future__ import annotations
 
@@ -111,6 +111,14 @@ def test_empty_store_dir_starts_empty(tmp_path: Path) -> None:
 def test_malformed_json_raises_vector_store_error(tmp_path: Path) -> None:
     """A store file that is not valid JSON is a clean VectorStoreError."""
     (tmp_path / "store.json").write_bytes(b"not json {{")
+    with pytest.raises(VectorStoreError):
+        JsonVectorStore(tmp_path)
+
+
+@pytest.mark.os_agnostic
+def test_a_nan_literal_raises_vector_store_error(tmp_path: Path) -> None:
+    """NaN is not JSON: a store file holding one is corrupt even where the schema would ignore it."""
+    (tmp_path / "store.json").write_bytes(b'{"collections": {}, "rows": {}, "extra": NaN}')
     with pytest.raises(VectorStoreError):
         JsonVectorStore(tmp_path)
 

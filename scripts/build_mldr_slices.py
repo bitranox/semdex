@@ -35,7 +35,7 @@ import random
 from pathlib import Path
 from typing import Any
 
-import orjson
+import pydantic_core
 
 _DEFAULT_DOCS = "de:3000,en:8000"
 _DEFAULT_OUT = "/corpora/mldr-slices"
@@ -97,7 +97,7 @@ def _load_queries_qrels(test_path: Path, qrels_path: Path) -> tuple[dict[str, st
     queries: dict[str, str] = {}
     with gzip.open(test_path, "rt", encoding="utf-8") as handle:
         for raw in handle:
-            row = orjson.loads(raw)
+            row = pydantic_core.from_json(raw)
             if row["query_id"] in qrels:
                 queries[row["query_id"]] = row["query"]
     qrels = {q: r for q, r in qrels.items() if q in queries}
@@ -108,7 +108,7 @@ def _iter_corpus(corpus_path: Path) -> Any:
     """Yield every doc row from the language's gzipped corpus, in file order (fixed)."""
     with gzip.open(corpus_path, "rb") as handle:
         for raw in handle:
-            yield orjson.loads(raw)
+            yield pydantic_core.from_json(raw)
 
 
 def _build_lang(lang: str, docs: int, seed: int) -> None:
@@ -168,10 +168,10 @@ def _build_lang(lang: str, docs: int, seed: int) -> None:
 
     out.mkdir(parents=True, exist_ok=True)
     # title kept (empty) so the slice matches the MIRACL slice layout the preembed loader reads.
-    corpus = b"".join(orjson.dumps({"_id": d, "title": "", "text": slice_docs[d]}) + b"\n" for d in doc_ids)
+    corpus = b"".join(pydantic_core.to_json({"_id": d, "title": "", "text": slice_docs[d]}) + b"\n" for d in doc_ids)
     _write_atomic(out / "corpus.jsonl", corpus)
-    _write_atomic(out / "queries.json", orjson.dumps(queries, option=orjson.OPT_INDENT_2))
-    _write_atomic(out / "qrels.json", orjson.dumps(qrels, option=orjson.OPT_INDENT_2))
+    _write_atomic(out / "queries.json", pydantic_core.to_json(queries, indent=2))
+    _write_atomic(out / "qrels.json", pydantic_core.to_json(qrels, indent=2))
     _write_atomic(out / "doc_ids.txt", ("\n".join(doc_ids) + "\n").encode())
     chars = sum(len(t) for t in slice_docs.values())
     meta = {
@@ -187,7 +187,7 @@ def _build_lang(lang: str, docs: int, seed: int) -> None:
         "total_chars": chars,
         "mean_chars_per_doc": round(chars / len(doc_ids)) if doc_ids else 0,
     }
-    _write_atomic(out / "meta.json", orjson.dumps(meta, option=orjson.OPT_INDENT_2))
+    _write_atomic(out / "meta.json", pydantic_core.to_json(meta, indent=2))
     print(
         f"[slice] {name}: {len(doc_ids)} docs "
         f"(judged {len(judged_docs)} + distractors {len(doc_ids) - len(judged_docs)}), "

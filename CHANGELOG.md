@@ -6,6 +6,25 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+### Changed
+
+- JSON is read and written with pydantic-core (through the existing `pydantic` dependency) instead
+  of orjson, on every interpreter, free-threaded 3.14t and 3.15t included: the `json` vector store
+  file, the LanceDB metadata sidecar and `--set` values. orjson is no longer a dependency: it ships
+  no free-threaded build and carries four unpatched advisories (PYSEC-2026-4403 to 4406). The files
+  keep their format; a store file holding a `NaN` literal is still refused as corrupt, and a `--set`
+  value that is `NaN`, `Infinity`, a number too large to be finite or holds a byte that is not valid
+  UTF-8 stays the text given.
+- Runtime floors raised: `lib_log_rich>=8.3.1` and `lib_layered_config>=9.1.1`, the releases that
+  dropped orjson too (9.1.1 also keeps an environment value holding a byte that is not valid UTF-8
+  as text), plus `btx_lib_mail>=4.6.5`, `pydantic>=2.14.4` and `platformdirs>=4.14.9`.
+- Extras' floors raised: `model2vec>=0.12.1` (its encoder now runs in Rust), `lancedb>=0.42.1`,
+  `fastmcp>=4.2.7`, `sentence-transformers>=6.3.0`, `semantic-text-splitter>=0.33.6`,
+  `psycopg[binary]>=3.3.9`, `pymupdf>=2.2`, `bm25s>=0.3.17`, `httpx>=0.29.0` and `httpx2>=2.18.0`.
+- The benchmark scripts read and write JSON with pydantic-core too, and the embedder truncation
+  audit reads the token ids from model2vec 0.12's tokenizer, which applies the same character
+  pre-cut and token cap as `encode`.
+
 ## [1.5.10] - 2026-11-18
 
 ### Changed

@@ -106,9 +106,9 @@ os.environ.setdefault(
 )
 
 import numpy as np
-import orjson
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pydantic_core
 
 from semdex.application.use_cases.searching import search
 from semdex.composition import build_chunker, build_embedding, build_vector_store
@@ -277,7 +277,7 @@ def _load_msmarco(scale: int) -> tuple[dict[str, str], dict[str, str], dict[str,
     queries: dict[str, str] = {}
     with (base / "queries.jsonl").open("rb") as fh:
         for raw in fh:
-            obj = orjson.loads(raw)
+            obj = pydantic_core.from_json(raw)
             if obj["_id"] in want:
                 queries[obj["_id"]] = obj.get("text", "")
     qrels = {q: r for q, r in qrels.items() if q in queries}
@@ -288,7 +288,7 @@ def _load_msmarco(scale: int) -> tuple[dict[str, str], dict[str, str], dict[str,
     pending = set(judged)
     with (base / "corpus.jsonl").open("rb") as fh:
         for raw in fh:
-            obj = orjson.loads(raw)
+            obj = pydantic_core.from_json(raw)
             did = obj["_id"]
             if did in pending:
                 pending.discard(did)
@@ -338,7 +338,7 @@ def _load_frozen_slice(name: str) -> tuple[dict[str, str], dict[str, str], dict[
     docs: dict[str, str] = {}
     with (base / "corpus.jsonl").open("rb") as fh:
         for raw in fh:
-            obj = orjson.loads(raw)
+            obj = pydantic_core.from_json(raw)
             docs[obj["_id"]] = (obj.get("title", "") + " " + obj.get("text", "")).strip()
     queries = _read_json(base / "queries.json") or {}
     qrels = _read_json(base / "qrels.json") or {}

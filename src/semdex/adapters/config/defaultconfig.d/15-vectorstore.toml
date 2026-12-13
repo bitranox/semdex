@@ -13,7 +13,7 @@
 # Backend comparison:
 #   backend     kind                        scales to    search        needs
 #   ----------  --------------------------  -----------  ------------  ---------------------------
-#   json        embedded orjson file        small        exact O(n)    nothing (default)
+#   json        embedded JSON file          small        exact O(n)    nothing (default)
 #   sqlite_vec  embedded single-file KNN    small/medium  exact         semdex[sqlite]
 #   lancedb     embedded columnar ANN       large         approximate   semdex[lance]
 #   pgvector    Postgres + pgvector server  large/shared  approximate   semdex[pg] + dsn
@@ -23,7 +23,7 @@
 [vector_store]
 
 # backend - where chunk vectors are stored and searched.
-#   Default: "json" (a single orjson file loaded fully into memory; zero dependencies).
+#   Default: "json" (a single JSON file loaded fully into memory; zero dependencies).
 #   Effect: chooses persistence and search algorithm. "json"/"sqlite_vec" do exact
 #     nearest-neighbour (correct, linear); "lancedb"/"pgvector"/"mariadb" use an ANN
 #     index (sub-linear, approximate) for large corpora; the server backends also allow

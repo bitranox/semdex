@@ -33,7 +33,7 @@ import random
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
 
-import orjson
+import pydantic_core
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -162,16 +162,17 @@ def build(docs_budget: int, seed: int, query_cap: int) -> None:
     _write_atomic(
         out / "corpus.jsonl",
         b"".join(
-            orjson.dumps({"_id": d, "title": slice_docs[d][0], "text": slice_docs[d][1]}) + b"\n" for d in doc_ids
+            pydantic_core.to_json({"_id": d, "title": slice_docs[d][0], "text": slice_docs[d][1]}) + b"\n"
+            for d in doc_ids
         ),
     )
-    _write_atomic(out / "queries.json", orjson.dumps(queries))
-    _write_atomic(out / "qrels.json", orjson.dumps(qrels))
+    _write_atomic(out / "queries.json", pydantic_core.to_json(queries))
+    _write_atomic(out / "qrels.json", pydantic_core.to_json(qrels))
     _write_atomic(out / "doc_ids.txt", ("\n".join(doc_ids) + "\n").encode())
     chars = sum(len(title) + len(text) for title, text in slice_docs.values())
     _write_atomic(
         out / "meta.json",
-        orjson.dumps(
+        pydantic_core.to_json(
             {
                 "slice": out.name,
                 "lang": "de",
@@ -184,7 +185,7 @@ def build(docs_budget: int, seed: int, query_cap: int) -> None:
                 "mean_doc_chars": round(chars / len(doc_ids), 1),
                 "rels_per_query": round(sum(len(r) for r in qrels.values()) / len(qrels), 2),
             },
-            option=orjson.OPT_INDENT_2,
+            indent=2,
         ),
     )
     print(
