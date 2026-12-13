@@ -6,6 +6,8 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [1.5.11] - 2026-12-13
+
 ### Changed
 
 - JSON is read and written with pydantic-core (through the existing `pydantic` dependency) instead
