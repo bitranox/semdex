@@ -25,7 +25,11 @@ _DEFAULT_TIMEOUT = 120.0
 
 
 class CommandRunner(Protocol):
-    """The ``subprocess.run`` slice this hook depends on (injected in tests)."""
+    """The ``subprocess.run`` slice this hook depends on (injected in tests).
+
+    ``env`` is the hook's overlay only; the runner is responsible for merging it onto
+    the inherited environment, as :func:`_default_run` does.
+    """
 
     def __call__(
         self,
@@ -45,11 +49,18 @@ def _default_run(
 
     Kept as a named function (rather than passing ``subprocess.run`` directly) so it
     presents the exact :class:`CommandRunner` shape - ``subprocess.run`` is heavily
-    overloaded and does not match the Protocol on its own.
+    overloaded and does not match the Protocol on its own. ``env`` is an overlay: it
+    is merged onto ``os.environ`` here, at the call, so the command keeps PATH and the
+    rest of the caller's environment whoever calls this runner.
     """
     # shell is the caller's operator-set choice; see CommandRestartHook.restart for the rationale.
     return subprocess.run(  # noqa: S603  # nosec B602
-        command, shell=shell, timeout=timeout, env=env, capture_output=capture_output, check=False
+        command,
+        shell=shell,
+        timeout=timeout,
+        env={**os.environ, **env},
+        capture_output=capture_output,
+        check=False,
     )
 
 
@@ -77,14 +88,13 @@ class CommandRestartHook:
 
     def restart(self) -> bool:
         """Run the restart command; ``True`` on a zero exit, ``False`` otherwise."""
-        merged_env = {**os.environ, **self._env}
         try:
             # shell=True is safe here: command is an operator-set config value, never user input.
             result = self._run(  # noqa: S604  # nosec B604
                 self._command,
                 shell=True,
                 timeout=self._timeout,
-                env=merged_env,
+                env=self._env,
                 capture_output=True,
             )
         except subprocess.TimeoutExpired:

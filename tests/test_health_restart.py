@@ -1,13 +1,15 @@
 """Unit tests for the command restart hook.
 
-No process is spawned: ``run`` is injected so a zero exit, a non-zero exit, a
-timeout, and a spawn OSError are all exercised offline. The hook must NEVER raise;
-every failure maps to ``False``.
+``run`` is injected so a zero exit, a non-zero exit, a timeout, and a spawn OSError
+are all exercised offline. The hook must NEVER raise; every failure maps to
+``False``. One test runs the real default runner, because only a real process shows
+whether the command keeps the caller's environment.
 """
 
 from __future__ import annotations
 
 import subprocess
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -63,6 +65,16 @@ def test_zero_exit_is_success_and_passes_shell_and_env() -> None:
     assert run.timeout == 30.0
     assert run.capture_output is True
     assert run.env["SEMDEX_X"] == "1"
+
+
+def test_default_runner_keeps_the_caller_environment_under_the_overlay(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real runner sees both an inherited variable and the hook's overlay."""
+    monkeypatch.setenv("SEMDEX_INHERITED", "yes")
+    seen = "os.environ.get('SEMDEX_INHERITED') == 'yes' and os.environ.get('SEMDEX_X') == '1'"
+    check = f"import os,sys; sys.exit(0 if {seen} else 3)"
+    hook = CommandRestartHook(f'"{sys.executable}" -c "{check}"', timeout=60.0, env={"SEMDEX_X": "1"})
+
+    assert hook.restart() is True
 
 
 def test_nonzero_exit_is_failure() -> None:
