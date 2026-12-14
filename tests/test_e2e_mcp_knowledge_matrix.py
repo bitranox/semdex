@@ -40,6 +40,7 @@ import uuid
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from _model_cache import require_embedding_model
 from _sqlite_vec_support import requires_sqlite_vec
 from fastmcp import Client
 
@@ -157,6 +158,8 @@ async def test_write_read_delete_roundtrip_embedded(
     tmp_path: Path, embedding: EmbeddingBackend, backend: StoreBackend
 ) -> None:
     """remember -> search finds it -> forget -> search no longer finds it (embedded backends)."""
+    if embedding is not EmbeddingBackend.PLACEHOLDER:
+        require_embedding_model(embedding)
     svc = _services(
         _writable_dataset("kb", backend, store_dir=str(tmp_path / "kb"), collection="kb", embedding=embedding)
     )

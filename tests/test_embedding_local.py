@@ -7,6 +7,7 @@ provider through the composition factory, mirroring the sentence-transformers st
 from __future__ import annotations
 
 import pytest
+from _model_cache import skip_if_model_missing_offline
 
 from semdex.composition import build_embedding
 from semdex.domain.enums import EmbeddingBackend
@@ -17,7 +18,8 @@ pytestmark = [pytest.mark.local_only, pytest.mark.os_agnostic]
 def test_fastembed_real_embeds() -> None:
     """The default fastembed provider loads bge-small and embeds (384-dim)."""
     pytest.importorskip("fastembed")
-    provider = build_embedding(EmbeddingBackend.FASTEMBED)
+    with skip_if_model_missing_offline("fastembed"):
+        provider = build_embedding(EmbeddingBackend.FASTEMBED, allow_fallback=False)
     assert provider.dim == 384
     query = provider.embed_query("neural network training")
     passages = provider.embed_passages(["gradient descent optimizes weights", "tomatoes need sun"])
@@ -28,7 +30,8 @@ def test_fastembed_real_embeds() -> None:
 def test_model2vec_real_embeds() -> None:
     """The model2vec provider loads a static model and embeds."""
     pytest.importorskip("model2vec")
-    provider = build_embedding(EmbeddingBackend.MODEL2VEC)
+    with skip_if_model_missing_offline("model2vec"):
+        provider = build_embedding(EmbeddingBackend.MODEL2VEC)
     assert provider.dim > 0
     assert len(provider.embed_query("hello world")) == provider.dim
 

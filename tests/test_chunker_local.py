@@ -7,10 +7,13 @@ the CI chunker tests.
 
 from __future__ import annotations
 
+import inspect
+
 import pytest
+from _model_cache import require_embedding_model
 
 from semdex.adapters.chunker import ChonkieChunker
-from semdex.domain.enums import ChunkStrategy
+from semdex.domain.enums import ChunkStrategy, EmbeddingBackend
 from semdex.domain.models import Chunk, ExtractedDocument, SourceRef
 
 pytestmark = [pytest.mark.local_only, pytest.mark.os_agnostic]
@@ -32,6 +35,10 @@ def _assert_valid(chunks: list[Chunk]) -> None:
 def test_semantic_sdpm_chunks() -> None:
     """chonkie SemanticChunker (SDPM double-pass) splits and merges by similarity."""
     pytest.importorskip("model2vec")  # chonkie[semantic] embeddings backend
+    chonkie = pytest.importorskip("chonkie")
+    # The model chonkie loads by default, read from its signature so the probe follows a chonkie upgrade.
+    default = inspect.signature(chonkie.SemanticChunker).parameters["embedding_model"].default
+    require_embedding_model(EmbeddingBackend.MODEL2VEC, model=str(default))
     _assert_valid(ChonkieChunker(ChunkStrategy.SEMANTIC)(_DOC, max_tokens=40))
 
 

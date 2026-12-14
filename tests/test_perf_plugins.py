@@ -14,6 +14,7 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
+from _model_cache import require_embedding_model
 
 from semdex.adapters.discovery import discover_sources
 from semdex.adapters.discovery.location import to_uri
@@ -141,6 +142,8 @@ def test_perf_embedding_providers(tmp_path: Path) -> None:
     for provider in (EmbeddingBackend.PLACEHOLDER, EmbeddingBackend.FASTEMBED, EmbeddingBackend.MODEL2VEC):
         if provider is EmbeddingBackend.MODEL2VEC:
             pytest.importorskip("model2vec")
+        if provider is not EmbeddingBackend.PLACEHOLDER:
+            require_embedding_model(provider)
         services = build_index_production(
             tmp_path / f"store_{provider.value}", embedding_provider=provider, embedding_dim=64
         )
