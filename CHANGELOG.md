@@ -6,7 +6,7 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
-## [1.5.11] - 2026-12-13
+## [1.5.11] - 2026-12-14
 
 ### Changed
 
@@ -26,6 +26,10 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 - The benchmark scripts read and write JSON with pydantic-core too, and the embedder truncation
   audit reads the token ids from model2vec 0.12's tokenizer, which applies the same character
   pre-cut and token cap as `encode`.
+- Development: `hypothesis>=6.173.3`, the release that stops scanning installed packages for
+  constants on Windows. The scan took over a second per test process there and failed property
+  tests with a too-slow health check. The release is exempt from the 7-day dependency cooldown
+  until it has passed it.
 
 ## [1.5.10] - 2026-11-18
 
