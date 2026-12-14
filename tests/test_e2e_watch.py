@@ -32,8 +32,14 @@ pytestmark = [
     pytest.mark.skipif(importlib.util.find_spec("watchfiles") is None, reason="needs semdex[watch]"),
 ]
 
+# The give-up bound for every wait below. A passing run returns as soon as its condition holds,
+# so the bound only decides how long a real failure takes to report. The first reconcile in a
+# worker includes its cold imports: on the Windows gate host it took about 0.5 s alone and about
+# 4 s with 20 copies running in parallel, and a full parallel suite once pushed it past 10 s.
+_GIVE_UP_AFTER = 60.0
 
-def _wait_until(predicate: Callable[[], bool], *, timeout: float = 10.0, poll: float = 0.05) -> bool:
+
+def _wait_until(predicate: Callable[[], bool], *, timeout: float = _GIVE_UP_AFTER, poll: float = 0.05) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -90,7 +96,7 @@ def test_live_watch_auto_reindexes_on_create_modify_delete(tmp_path: Path) -> No
         watcher.stop()
 
 
-def _poke_until(mutate: Callable[[], None], predicate: Callable[[], bool], *, timeout: float = 10.0) -> bool:
+def _poke_until(mutate: Callable[[], None], predicate: Callable[[], bool], *, timeout: float = _GIVE_UP_AFTER) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         mutate()
