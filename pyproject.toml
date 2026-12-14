@@ -176,7 +176,7 @@ markitdown = [
   "mcp>=2.3.0",
   # mcp 2.x is built on httpx2 rather than httpx, and the two client types are not
   # interchangeable. The adapter imports it directly, so it is declared here.
-  "httpx2>=2.18.0",
+  "httpx2>=2.18.1",
 ]
 # Vision-LLM OCR extractor (olmocr / openai_vision): renders scans/PDF pages with
 # pymupdf and OCRs them via an OpenAI-vision /v1/chat/completions server. httpx +
@@ -227,7 +227,7 @@ dev = [
   "pytest-asyncio>=1.5.0",  # in-memory async testing of the FastMCP server (Client(server))
   "pytest-cov>=7.1.0",
   "pytest-xdist>=3.8.0",
-  "hypothesis>=6.170.29",
+  "hypothesis>=6.170.32",
   "ruff>=0.17.6",
   "pyright[nodejs]>=1.1.414",
   "bandit>=1.9.4",
@@ -244,7 +244,7 @@ dev = [
   "textual>=8.2.8",
   "import-linter>=2.17",
   "rtoml>=0.14.0",
-  "httpx2>=2.18.0",
+  "httpx2>=2.18.1",
   # Transitive CVE pins
   "click>=8.5.1",                # CVE-2026-7246
   "jaraco-context>=6.1.2",       # CVE-2025-23949

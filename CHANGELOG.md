@@ -22,7 +22,7 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
   as text), plus `btx_lib_mail>=4.6.5`, `pydantic>=2.14.4` and `platformdirs>=4.14.9`.
 - Extras' floors raised: `model2vec>=0.12.1` (its encoder now runs in Rust), `lancedb>=0.42.1`,
   `fastmcp>=4.2.7`, `sentence-transformers>=6.3.0`, `semantic-text-splitter>=0.33.6`,
-  `psycopg[binary]>=3.3.9`, `pymupdf>=2.2`, `bm25s>=0.3.17`, `httpx>=0.29.0` and `httpx2>=2.18.0`.
+  `psycopg[binary]>=3.3.9`, `pymupdf>=2.2`, `bm25s>=0.3.17`, `httpx>=0.29.0` and `httpx2>=2.18.1`.
 - The benchmark scripts read and write JSON with pydantic-core too, and the embedder truncation
   audit reads the token ids from model2vec 0.12's tokenizer, which applies the same character
   pre-cut and token cap as `encode`.
