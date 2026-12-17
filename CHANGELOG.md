@@ -16,6 +16,7 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ### Changed
 
+- Runtime dependency floors raised: `lib_layered_config>=9.2.0` and `platformdirs>=4.14.10`.
 - The weekly integration and benchmark workflow runs on Python 3.14 instead of the newest CPython:
   onnxruntime has no wheel for 3.15, so every job stopped at its install step.
 
