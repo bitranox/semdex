@@ -1,6 +1,6 @@
 [project]
 name = "semdex"
-version = "1.5.11"
+version = "1.5.12"
 description = "Read-only, file-watching semantic-search MCP server and CLI over local files"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -235,7 +235,7 @@ dev = [
   "pytest-asyncio>=1.5.0",  # in-memory async testing of the FastMCP server (Client(server))
   "pytest-cov>=7.1.0",
   "pytest-xdist>=3.8.0",
-  "hypothesis>=6.177.0",
+  "hypothesis>=6.177.1",
   "ruff>=0.17.6",
   "pyright[nodejs]>=1.1.414",
   "bandit>=1.9.4",

@@ -6,6 +6,8 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [1.5.12] - 2026-12-17
+
 ### Fixed
 
 - `semdex[chunk]` and `semdex[chunk-semantic]` cap `tokie` below 0.2. chonkie 1.7.0 accepts any
