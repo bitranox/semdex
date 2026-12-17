@@ -21,6 +21,10 @@ permissions:
 
 env:
   UV_LINK_MODE: "copy"
+  # Pinned, not "3.x": that takes a new CPython minor on its release day, before every dependency
+  # ships wheels for it. onnxruntime (a core dependency) has none for 3.15 in any release, so each
+  # job stopped at its install step. Raise it together with the classifiers in pyproject.toml.
+  PYTHON_VERSION: "3.14"
 
 jobs:
   matrix-benchmark:
@@ -45,7 +49,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
@@ -91,7 +95,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
@@ -133,7 +137,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
@@ -165,7 +169,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:

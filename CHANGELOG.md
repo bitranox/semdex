@@ -14,6 +14,11 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
   'add_special_tokens'` for a tiktoken tokenizer name such as `cl100k_base`, and for the default
   `gpt2` when the HuggingFace hub client could not load it (`HF_HUB_OFFLINE` set and no cached copy).
 
+### Changed
+
+- The weekly integration and benchmark workflow runs on Python 3.14 instead of the newest CPython:
+  onnxruntime has no wheel for 3.15, so every job stopped at its install step.
+
 ## [1.5.11] - 2026-12-14
 
 ### Changed
