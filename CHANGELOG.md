@@ -6,6 +6,14 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+### Fixed
+
+- `semdex[chunk]` and `semdex[chunk-semantic]` cap `tokie` below 0.2. chonkie 1.7.0 accepts any
+  newer tokie but cannot encode with 0.2 or later, so on a fresh install the `recursive` strategy
+  with `chunk_overlap` above 0 failed with `Tokenizer.encode() got an unexpected keyword argument
+  'add_special_tokens'` for a tiktoken tokenizer name such as `cl100k_base`, and for the default
+  `gpt2` when the HuggingFace hub client could not load it (`HF_HUB_OFFLINE` set and no cached copy).
+
 ## [1.5.11] - 2026-12-14
 
 ### Changed

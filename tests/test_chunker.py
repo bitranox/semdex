@@ -7,13 +7,17 @@ empty recipe so it stays offline (no chonkie hub fetch).
 
 from __future__ import annotations
 
-from typing import ClassVar
+from itertools import pairwise
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 
 from semdex.adapters.chunker import ChonkieChunker, StsChunker, WhitespaceChunker
 from semdex.domain.enums import ChunkStrategy
 from semdex.domain.models import Chunk, ExtractedDocument, SourceRef
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 pytestmark = pytest.mark.os_agnostic
 
@@ -59,6 +63,35 @@ def test_recursive_overlap_adds_context() -> None:
     # Overlap keeps the same chunk count but grows chunks with prepended context.
     assert len(overlapped) == len(base)
     assert sum(c.token_count for c in overlapped) > sum(c.token_count for c in base)
+
+
+def test_overlap_works_with_the_tokie_tokenizer_chonkie_loads_by_name(tmp_path: Path) -> None:
+    # A tokenizer handed to chonkie by name becomes a tokie one. chonkie accepts any newer tokie,
+    # so only using the installed pair shows that they fit. Building the tokenizer here keeps the
+    # hub out of it: with a cached gpt2 the overlap test above never reaches tokie.
+    chonkie: Any = pytest.importorskip("chonkie")
+    tokie: Any = pytest.importorskip("tokie")
+    tokenizers: Any = pytest.importorskip("tokenizers")
+    byte_level: Any = tokenizers.pre_tokenizers.ByteLevel
+    # "zz" occurs in no test text: tokie 0.3 reads a BPE model without merges as WordPiece.
+    vocab = {symbol: index for index, symbol in enumerate([*sorted(byte_level.alphabet()), "zz"])}
+    source: Any = tokenizers.Tokenizer(tokenizers.models.BPE(vocab=vocab, merges=[("z", "z")]))
+    source.pre_tokenizer = byte_level(add_prefix_space=False)
+    source.decoder = tokenizers.decoders.ByteLevel()
+    path = tmp_path / "tokenizer.json"
+    source.save(str(path))
+    tokenizer: Any = tokie.Tokenizer.from_json(str(path))
+
+    chunks: Any = chonkie.RecursiveChunker(tokenizer=tokenizer, chunk_size=_MAX_TOKENS)("alpha beta gamma. " * 8)
+    plain = [chunk.text for chunk in chunks]
+    overlapped: Any = chonkie.OverlapRefinery(tokenizer=tokenizer, context_size=5, method="prefix")(chunks)
+
+    assert len(plain) > 1
+    # One token per byte, so five tokens of context are the previous chunk's last five characters.
+    assert [chunk.text for chunk in overlapped] == [
+        plain[0],
+        *(before[-5:] + text for before, text in pairwise(plain)),
+    ]
 
 
 class _RecordingSemanticChunker:

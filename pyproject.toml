@@ -111,11 +111,18 @@ summary = [
 # (markdown/fast). Light; covers every strategy except semantic/late.
 chunk = [
   "chonkie>=1.7.0",
+  # CAPPED: chonkie loads a tokenizer given by name through tokie, and tokie 0.2.0 dropped the
+  # add_special_tokens argument and the encode_batch method chonkie 1.7.0 calls. chonkie asks only
+  # for tokie>=0.0.10, so without the cap a tokenizer semdex hands over by name (a tiktoken name
+  # such as cl100k_base, or any name whose files the HuggingFace hub client cannot load) raises
+  # TypeError as soon as chunk_overlap is above 0. Lift it when a chonkie release supports 0.2.
+  "tokie>=0.1.4,<0.2.0",
   "semantic-text-splitter>=0.33.6",
 ]
 # The embedding-driven chunkers (semantic/SDPM + late); heavier (pulls a model).
 chunk-semantic = [
   "chonkie[semantic]>=1.7.0",
+  "tokie>=0.1.4,<0.2.0",  # capped for chonkie, see the chunk extra
 ]
 # Retrieval/extraction benchmark corpora (local_only bench; downloaded at eval
 # time, never committed). ir_datasets covers NFCorpus/CQADupStack; datasets (HF)
@@ -206,6 +213,7 @@ dev = [
   "pymupdf>=2.2",
   "model2vec>=0.12.1",
   "chonkie>=1.7.0",
+  "tokie>=0.1.4,<0.2.0",  # capped for chonkie, see the chunk extra
   "semantic-text-splitter>=0.33.6",
   # Optional-backend deps mirrored here so pyright (which type-checks against `.[dev]` in CI)
   # can resolve the pg/mariadb/bench/lance imports in the SQL adapters, bench scripts, and their
